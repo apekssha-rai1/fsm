@@ -1,0 +1,100 @@
+module railway_crossing_controller (
+    input wire clk,
+    input wire reset,
+    input wire train_approaching,
+    input wire train_leaving,
+
+    output reg gate_close,
+    output reg gate_open,
+    output reg warning_light,
+    output reg alarm
+);
+
+    // FSM state encoding
+    parameter IDLE      = 2'b00,
+              WARNING   = 2'b01,
+              GATE_CLOSING = 2'b10,
+              TRAIN_PASS = 2'b11;
+
+    reg [1:0] state, next_state;
+
+    // State register
+    always @(posedge clk or posedge reset) begin
+        if (reset)
+            state <= IDLE;
+        else
+            state <= next_state;
+    end
+
+    // Next state logic
+    always @(*) begin
+
+        next_state = state;
+
+        case (state)
+
+            IDLE: begin
+                if (train_approaching)
+                    next_state = WARNING;
+            end
+
+            WARNING: begin
+                next_state = GATE_CLOSING;
+            end
+
+            GATE_CLOSING: begin
+                next_state = TRAIN_PASS;
+            end
+
+            TRAIN_PASS: begin
+                if (train_leaving)
+                    next_state = IDLE;
+            end
+
+            default: begin
+                next_state = IDLE;
+            end
+
+        endcase
+    end
+
+    // Output logic
+    always @(*) begin
+
+        gate_close = 1'b0;
+        gate_open = 1'b0;
+        warning_light = 1'b0;
+        alarm = 1'b0;
+
+        case (state)
+
+            IDLE: begin
+                gate_open = 1'b1;
+            end
+
+            WARNING: begin
+                warning_light = 1'b1;
+                alarm = 1'b1;
+                gate_open = 1'b1;
+            end
+
+            GATE_CLOSING: begin
+                warning_light = 1'b1;
+                alarm = 1'b1;
+                gate_close = 1'b1;
+            end
+
+            TRAIN_PASS: begin
+                gate_close = 1'b1;
+                warning_light = 1'b1;
+                alarm = 1'b1;
+            end
+
+            default: begin
+                gate_open = 1'b1;
+            end
+
+        endcase
+    end
+
+endmodule

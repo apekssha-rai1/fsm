@@ -1,0 +1,61 @@
+module parking_management_system (
+    input wire clk,
+    input wire reset,
+    input wire vehicle_entry,
+    input wire vehicle_exit,
+
+    output reg [3:0] occupied_slots,
+    output wire [3:0] available_slots,
+    output reg FULL,
+    output reg entry_gate
+);
+
+    parameter MAX_CAPACITY = 4'd15;
+
+    // Update occupied parking slots
+    always @(posedge clk or posedge reset) begin
+
+        if (reset) begin
+            occupied_slots <= 4'd0;
+        end
+
+        else begin
+            case ({vehicle_entry, vehicle_exit})
+
+                2'b10: begin
+                    if (occupied_slots < MAX_CAPACITY)
+                        occupied_slots <= occupied_slots + 1'b1;
+                end
+
+                2'b01: begin
+                    if (occupied_slots > 4'd0)
+                        occupied_slots <= occupied_slots - 1'b1;
+                end
+
+                default: begin
+                    occupied_slots <= occupied_slots;
+                end
+
+            endcase
+        end
+    end
+
+    // Calculate available parking spaces
+    assign available_slots = MAX_CAPACITY - occupied_slots;
+
+    // FULL and entry gate control
+    always @(*) begin
+
+        if (occupied_slots == MAX_CAPACITY) begin
+            FULL = 1'b1;
+            entry_gate = 1'b0;
+        end
+
+        else begin
+            FULL = 1'b0;
+            entry_gate = 1'b1;
+        end
+
+    end
+
+endmodule

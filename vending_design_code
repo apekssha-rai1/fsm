@@ -1,0 +1,102 @@
+module vending_machine (
+    input wire clk,
+    input wire reset,
+    input wire coin_5,
+    input wire coin_10,
+
+    output reg dispense,
+    output reg [1:0] change
+);
+
+    // FSM state encoding
+    parameter IDLE = 2'b00,
+              AMT_5 = 2'b01,
+              AMT_10 = 2'b10,
+              AMT_15 = 2'b11;
+
+    reg [1:0] state, next_state;
+
+    // State register
+    always @(posedge clk or posedge reset) begin
+        if (reset)
+            state <= IDLE;
+        else
+            state <= next_state;
+    end
+
+    // Next state logic
+    always @(*) begin
+
+        next_state = state;
+
+        case (state)
+
+            IDLE: begin
+                if (coin_5)
+                    next_state = AMT_5;
+                else if (coin_10)
+                    next_state = AMT_10;
+            end
+
+            AMT_5: begin
+                if (coin_5)
+                    next_state = AMT_10;
+                else if (coin_10)
+                    next_state = AMT_15;
+            end
+
+            AMT_10: begin
+                if (coin_5)
+                    next_state = AMT_15;
+                else if (coin_10)
+                    next_state = IDLE;
+            end
+
+            AMT_15: begin
+                if (coin_5 || coin_10)
+                    next_state = IDLE;
+                else
+                    next_state = AMT_15;
+            end
+
+            default:
+                next_state = IDLE;
+
+        endcase
+    end
+
+    // Output logic
+    always @(*) begin
+
+        dispense = 1'b0;
+        change = 2'b00;
+
+        case (state)
+
+            AMT_15: begin
+                if (coin_5) begin
+                    dispense = 1'b1;
+                    change = 2'b00;
+                end
+                else if (coin_10) begin
+                    dispense = 1'b1;
+                    change = 2'b01; // ₹5 change
+                end
+            end
+
+            AMT_10: begin
+                if (coin_10) begin
+                    dispense = 1'b1;
+                    change = 2'b10; // ₹0 change encoding not used
+                end
+            end
+
+            default: begin
+                dispense = 1'b0;
+                change = 2'b00;
+            end
+
+        endcase
+    end
+
+endmodule

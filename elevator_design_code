@@ -1,0 +1,112 @@
+
+module elevator_controller (
+    input wire clk,
+    input wire reset,
+    input wire [1:0] floor_request,
+
+    output reg [1:0] current_floor,
+    output reg UP,
+    output reg DOWN,
+    output reg STOP
+);
+
+    // State encoding
+    parameter IDLE = 2'b00,
+              UP_STATE = 2'b01,
+              DOWN_STATE = 2'b10;
+
+    reg [1:0] state;
+    reg [1:0] next_state;
+
+    // Initial floor: Floor 1
+    // State transition and floor update
+    always @(posedge clk or posedge reset) begin
+
+        if (reset) begin
+            current_floor <= 2'b01;
+            state <= IDLE;
+        end
+
+        else begin
+            state <= next_state;
+
+            // Update floor during movement
+            if (state == UP_STATE) begin
+                if (current_floor < 2'b11)
+                    current_floor <= current_floor + 1'b1;
+            end
+
+            else if (state == DOWN_STATE) begin
+                if (current_floor > 2'b01)
+                    current_floor <= current_floor - 1'b1;
+            end
+        end
+    end
+
+    // Next state logic
+    always @(*) begin
+
+        next_state = state;
+
+        case (state)
+
+            IDLE: begin
+                if (floor_request > current_floor)
+                    next_state = UP_STATE;
+
+                else if (floor_request < current_floor)
+                    next_state = DOWN_STATE;
+
+                else
+                    next_state = IDLE;
+            end
+
+            UP_STATE: begin
+                if (current_floor == floor_request)
+                    next_state = IDLE;
+                else
+                    next_state = UP_STATE;
+            end
+
+            DOWN_STATE: begin
+                if (current_floor == floor_request)
+                    next_state = IDLE;
+                else
+                    next_state = DOWN_STATE;
+            end
+
+            default:
+                next_state = IDLE;
+
+        endcase
+    end
+
+    // Output logic
+    always @(*) begin
+
+        UP = 1'b0;
+        DOWN = 1'b0;
+        STOP = 1'b0;
+
+        case (state)
+
+            IDLE: begin
+                STOP = 1'b1;
+            end
+
+            UP_STATE: begin
+                UP = 1'b1;
+            end
+
+            DOWN_STATE: begin
+                DOWN = 1'b1;
+            end
+
+            default: begin
+                STOP = 1'b1;
+            end
+
+        endcase
+    end
+
+endmodule

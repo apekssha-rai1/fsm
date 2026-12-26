@@ -1,0 +1,113 @@
+module traffic_signal_controller (
+    input wire clk,
+    input wire reset,
+
+    output reg [2:0] road1,
+    output reg [2:0] road2
+);
+
+    // Signal encoding: RED=100, YELLOW=010, GREEN=001
+
+    // FSM state encoding
+    parameter R1_GREEN  = 3'b000,
+              R1_YELLOW = 3'b001,
+              R2_GREEN  = 3'b010,
+              R2_YELLOW = 3'b011;
+
+    reg [2:0] state, next_state;
+
+    // Timer for signal duration
+    reg [3:0] timer;
+
+    parameter GREEN_TIME = 4'd10;
+    parameter YELLOW_TIME = 4'd3;
+
+    // State register and timer
+    always @(posedge clk or posedge reset) begin
+
+        if (reset) begin
+            state <= R1_GREEN;
+            timer <= 0;
+        end
+
+        else begin
+            state <= next_state;
+
+            if (timer == 0)
+                timer <= (state == R1_GREEN || state == R2_GREEN)
+                         ? GREEN_TIME : YELLOW_TIME;
+            else
+                timer <= timer - 1'b1;
+        end
+    end
+
+    // Next state logic
+    always @(*) begin
+
+        next_state = state;
+
+        case (state)
+
+            R1_GREEN: begin
+                if (timer == 0)
+                    next_state = R1_YELLOW;
+            end
+
+            R1_YELLOW: begin
+                if (timer == 0)
+                    next_state = R2_GREEN;
+            end
+
+            R2_GREEN: begin
+                if (timer == 0)
+                    next_state = R2_YELLOW;
+            end
+
+            R2_YELLOW: begin
+                if (timer == 0)
+                    next_state = R1_GREEN;
+            end
+
+            default:
+                next_state = R1_GREEN;
+
+        endcase
+    end
+
+    // Output logic
+    always @(*) begin
+
+        road1 = 3'b100;
+        road2 = 3'b100;
+
+        case (state)
+
+            R1_GREEN: begin
+                road1 = 3'b001;
+                road2 = 3'b100;
+            end
+
+            R1_YELLOW: begin
+                road1 = 3'b010;
+                road2 = 3'b100;
+            end
+
+            R2_GREEN: begin
+                road1 = 3'b100;
+                road2 = 3'b001;
+            end
+
+            R2_YELLOW: begin
+                road1 = 3'b100;
+                road2 = 3'b010;
+            end
+
+            default: begin
+                road1 = 3'b100;
+                road2 = 3'b100;
+            end
+
+        endcase
+    end
+
+endmodule
